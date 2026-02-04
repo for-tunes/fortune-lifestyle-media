@@ -1,17 +1,31 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { client } from './libs/client'; // さっき作った接続プログラム
 
-// あなたのGAS API URL
+// GAS API URL
 const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbw1eriQvc9sk-jRBhILqlpxgr4CydKE6xSakmEu8u2TYFLfolO5dYHxB9ybalkZo9-nDw/exec';
 
 export default function Home() {
   const [birthday, setBirthday] = useState('1990-01-01');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
+  const [news, setNews] = useState<any[]>([]); // ニュースを入れる箱
 
-  // 鑑定ボタンを押した時の処理
-  // 修正1: 型定義を any にしてエラー回避
+  // 画面が表示されたら、自動でニュースを取りに行く
+  useEffect(() => {
+    const fetchNews = async () => {
+      try {
+        const data = await client.get({ endpoint: 'news' }); // 'news'はMicroCMSで作ったAPI名
+        setNews(data.contents);
+      } catch (e) {
+        console.error("ニュースの取得に失敗:", e);
+      }
+    };
+    fetchNews();
+  }, []);
+
+  // 鑑定ボタン処理
   const handleDiagnose = async (e: any) => {
     e.preventDefault(); 
     setLoading(true);
@@ -31,17 +45,15 @@ export default function Home() {
         alert("鑑定エラー: " + res.error);
       }
     } catch {
-      // 修正2: (err) を削除して、変数を宣言しないようにしました（Lint対策）
       alert("通信エラーが発生しました。");
     } finally {
       setLoading(false);
     }
   };
 
-  // SNSシェアの処理
+  // SNSシェア処理
   const handleShare = (platform: string) => {
     if (!result) return;
-    
     const title = "【精密運命鑑定】";
     const shareText = `${title}\n魂の性質は「${result.basic.soul}」、タイプは「${result.basic.type}」でした！\n${result.reading.catchcopy}\n`;
     const shareUrl = window.location.href;
@@ -69,6 +81,24 @@ export default function Home() {
       </header>
       
       <main>
+        {/* === 新着ニュースエリア（ここを追加しました） === */}
+        {!result && news.length > 0 && (
+          <section className="card" style={{ borderLeft: '5px solid #4a148c' }}>
+            <h3>🔔 新着情報</h3>
+            <ul style={{ listStyle: 'none', padding: 0 }}>
+              {news.map((article) => (
+                <li key={article.id} style={{ borderBottom: '1px dashed #eee', padding: '10px 0' }}>
+                  <div style={{ fontSize: '0.8rem', color: '#888' }}>
+                    {new Date(article.publishedAt).toLocaleDateString()}
+                  </div>
+                  <div style={{ fontWeight: 'bold' }}>{article.title}</div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* 既存の入力フォーム */}
         {!result && (
           <section id="input-section" className="card">
             <h2>生年月日を選択</h2>
@@ -88,6 +118,7 @@ export default function Home() {
           </section>
         )}
 
+        {/* 既存の結果表示エリア */}
         {result && (
           <section id="result-section" style={{ animation: 'fadeIn 0.5s ease-in' }}>
             
