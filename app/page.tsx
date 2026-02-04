@@ -11,8 +11,9 @@ export default function Home() {
   const [result, setResult] = useState<any>(null);
 
   // 鑑定ボタンを押した時の処理
-  const handleDiagnose = async (e: React.FormEvent) => {
-    e.preventDefault(); // 画面リロードを防ぐ
+  // 修正1: 型定義を any にしてエラー回避
+  const handleDiagnose = async (e: any) => {
+    e.preventDefault(); 
     setLoading(true);
 
     const dateObj = new Date(birthday);
@@ -29,7 +30,8 @@ export default function Home() {
       } else {
         alert("鑑定エラー: " + res.error);
       }
-    } catch (err) {
+    } catch {
+      // 修正2: (err) を削除して、変数を宣言しないようにしました（Lint対策）
       alert("通信エラーが発生しました。");
     } finally {
       setLoading(false);
@@ -67,13 +69,11 @@ export default function Home() {
       </header>
       
       <main>
-        {/* 入力セクション（結果が出ていない時だけ表示） */}
         {!result && (
           <section id="input-section" className="card">
             <h2>生年月日を選択</h2>
             <form onSubmit={handleDiagnose}>
               <div className="date-inputs">
-                {/* シンプルで使いやすいカレンダー入力を採用 */}
                 <input 
                   type="date" 
                   value={birthday}
@@ -88,13 +88,12 @@ export default function Home() {
           </section>
         )}
 
-        {/* 結果セクション */}
         {result && (
           <section id="result-section" style={{ animation: 'fadeIn 0.5s ease-in' }}>
             
-            {/* 結果画像（ある場合のみ表示） */}
             {result.basic.result_image && result.basic.result_image.startsWith('http') && (
               <div className="card" style={{ textAlign: 'center' }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img 
                   src={result.basic.result_image} 
                   alt="鑑定結果イメージ" 
@@ -103,7 +102,6 @@ export default function Home() {
               </div>
             )}
 
-            {/* 基本特性 */}
             <div className="card">
               <h3>基本特性</h3>
               <div className="info-row"><span className="label">グループ：</span><span className="val">{result.basic.group}</span></div>
@@ -113,31 +111,28 @@ export default function Home() {
               <div className="info-row"><span className="label">生まれ持ったアビリティ：</span><span className="val">{result.basic.ability}</span></div>
             </div>
 
-            {/* 能力傾向 */}
             <div className="card">
-              <h3>あなたを構成するエネルギー</h3>
+              <h3>あなたの持つ能力傾向</h3>
               <div className="skill-list">
-                <SkillItem label="閃きのアドリブ" value={result.skills.shunpatsu}pt />
-                <SkillItem label="約束のグラビティ" value={result.skills.kenjitsu}pt />
-                <SkillItem label="星空のコンパス" value={result.skills.keikaku}pt />
-                <SkillItem label="絆のアンサンブル" value={result.skills.kyōchō}pt />
-                <SkillItem label="受容のマシュマロ" value={result.skills.flex}pt />
-                <SkillItem label="光速のエンジン" value={result.skills.suishin}pt />
-                <SkillItem label="調和するプリズム" value={result.skills.balance}pt />
+                <SkillItem label="瞬発力・リスク対応力" value={result.skills.shunpatsu} />
+                <SkillItem label="堅実性・安定力" value={result.skills.kenjitsu} />
+                <SkillItem label="計画性・構造化力" value={result.skills.keikaku} />
+                <SkillItem label="協調・他者との連携" value={result.skills.kyōchō} />
+                <SkillItem label="周囲との関係性や柔軟性" value={result.skills.flex} />
+                <SkillItem label="目的に応じた推進力" value={result.skills.suishin} />
+                <SkillItem label="環境に合わせたバランス力" value={result.skills.balance} />
               </div>
             </div>
 
-            {/* 総合能力値 */}
             <div className="card">
               <h3>総合能力値</h3>
               <div className="total-power-grid">
-                <div className="power-item"><span>総合突破力(カリスマ性)</span><strong>{result.total_power.charisma}</strong></div>
+                <div className="power-item"><span>総合突破力(カリスマ)</span><strong>{result.total_power.charisma}</strong></div>
                 <div className="power-item"><span>総合推進力(分析力)</span><strong>{result.total_power.analysis}</strong></div>
                 <div className="power-item"><span>総合協調力(コミュ力)</span><strong>{result.total_power.communication}</strong></div>
               </div>
             </div>
 
-            {/* 鑑定文 */}
             <div className="card reading-card">
               <h2 className="catchcopy">{result.reading.catchcopy}</h2>
               <div className="text-block">
@@ -150,7 +145,6 @@ export default function Home() {
               </div>
             </div>
 
-            {/* アクションボタン */}
             <div className="actions">
               <div className="share-area">
                 <p>＼ 鑑定結果をシェアする ／</p>
@@ -179,7 +173,6 @@ export default function Home() {
   );
 }
 
-// 小さな部品（スキルリスト表示用）
 function SkillItem({ label, value }: { label: string, value: number }) {
   return (
     <div className="skill-item">
